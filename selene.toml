@@ -4,4 +4,3 @@ exclude = ["**/roblox_packages/**", "**/roblox_server_packages/**", "**/lune_pac
 [lints]
 # Vide's create() tables mix properties and children by design.
 mixed_table = "allow"
-incorrect_standard_library_use = "warn"

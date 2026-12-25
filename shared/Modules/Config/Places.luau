@@ -1,6 +1,6 @@
 --!strict
--- Every place (destination) in the experience. placeId = 0 means "not published yet" and is not travelable.
--- Fill in the real ids after publishing each place. playerCap documents the cap set in Studio place settings.
+-- Every place players can be teleported to. placeId = 0 means "not published yet".
+-- Fill in the real ids after publishing each place.
 
 export type PlaceEntry = {
 	key: string,
