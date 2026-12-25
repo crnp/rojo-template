@@ -71,6 +71,7 @@ A change is done when these pass for each place it touches. Run them from the re
 
 ```
 lune run scripts/test --build-only
+lune run scripts/publish staging --build-only
 rojo sourcemap places/main/test.project.json -o sourcemap.json --absolute
 luau-lsp analyze --platform=roblox --sourcemap=sourcemap.json --definitions:@roblox=globalTypes.None.d.luau --ignore="**/roblox_packages/**" --ignore="**/roblox_server_packages/**" places/main/src server client shared init tests
 selene places server client shared init tests scripts
@@ -87,7 +88,7 @@ curl -L -o globalTypes.None.d.luau https://luau-lsp.pages.dev/type-definitions/g
 
 ## Tests and CI
 
-`.github/workflows/ci.yml` runs on pull requests and on pushes to `main`. It installs the tools and packages, builds and type checks every folder in `places/`, lints, checks formatting and runs the tests.
+`.github/workflows/ci.yml` runs on pull requests, and before every publish. It installs the tools and packages, builds and type checks every folder in `places/`, lints, checks formatting and runs the tests.
 
 Tests live in `tests/`. A file named `*.spec.luau` returns a table of named functions, and a test fails if its function errors. `Smoke.spec` requires every one of our modules, which catches broken `require` paths. The tests are not part of the game you publish.
 
@@ -104,36 +105,44 @@ To run the tests from your machine, set `ROBLOX_API_KEY` in your terminal and ru
 
 ## Places and publishing
 
-Publishing is manual for now: sync the code into the real place with Rojo, then use **File > Publish to Roblox**. Don't publish a built `.rbxl` over a real place, because it has no map.
+`places.json` records the `ci`, `staging` and `production` ids. The ids the game itself uses for teleports go in `shared/Modules/Config/Places.luau`.
 
-`places.json` records universe and place ids. Only the `ci` ids are read today. The ids the game itself uses for teleports go in `shared/Modules/Config/Places.luau`.
+Pushing to `main` publishes to staging once the checks pass. For production, go to **Actions > Publish > Run workflow** on `main` and pick `production`.
 
-### Automated publishing (not built yet)
+### How publishing works
 
-The plan for later, using the `staging` and `production` ids in `places.json`:
+Maps are built in Studio, so publishing never uploads a whole place file. `scripts/publish.luau` builds only the code, then a task on Roblox's servers loads the latest version of the place, swaps the code in and saves it.
 
-1. Run it only after CI passes: staging on merge to `main`, production by manual approval (a GitHub environment with required reviewers).
-2. Use a separate API key from the test key, stored in that environment.
-3. Upload with the [place publishing API](https://create.roblox.com/docs/cloud/guides/usage-place-publishing), saving to staging first.
+- Folders mapped by the project (`Shared`, `SharedServer`, `Client` and so on) are replaced completely. Don't keep Studio-only objects inside them.
+- Things from `src/server` and `src/workspace` are merged into `ServerScriptService` and `Workspace`, replacing objects with the same name. Deleting a file removes its object on the next publish. Everything else is left alone.
+- `$properties` in the project file are not published. Set them in Studio.
+- Objects built in Studio stay out of Git unless you save them as files.
 
-Decide where the map lives before building it, because uploading a place file replaces the whole place:
+### Setting up publishing
 
-| Map lives in | How publishing would work | Trade-off |
-| --- | --- | --- |
-| Studio | Keep publishing manually | Simplest, no automatic deploys |
-| Studio | Download the live place, swap in the new code, upload | Keeps the workflow, but needs a custom script and careful testing |
-| Repo, as `.rbxm` files | Build and upload | Reproducible, but map changes must be exported and are hard to merge |
+1. Create separate staging and production experiences, and add their ids to `places.json`. Each needs its own copy of the map.
+2. In each place, turn on **Allow place to be updated using Save Place API** (the place's Permissions page in the Creator Dashboard).
+3. Create one API key per environment, limited to that experience, with `universe.place.luau-execution-session` (read and write).
+4. In GitHub, create environments named `staging` and `production`, each with its key as the secret `ROBLOX_PUBLISH_API_KEY`. Add required reviewers to `production` if your plan allows it.
+
+Until a place has ids, it is skipped with a warning.
+
+### Before you publish
+
+- **Close Team Create.** An open session blocks the save.
+- **The latest saved version is what gets published**, including unfinished building work saved to that place. Keep experiments in another place.
+- **Players move to the new version as new servers start.** Restart servers from the Creator Dashboard if it can't wait.
+- **Large places may fail to save.** There is a [reported bug](https://devforum.roblox.com/t/assetservicesaveplaceasync-fails-with-form-data-is-null-if-the-place-exceeds-8-mib/4859850) above roughly 8 MB. Publish from Studio if you hit it.
+- **To roll back**, restore an earlier version from the place's version history.
+
+For the first run of each environment, tick `save_only`, then open the saved version in Studio and check it. You can also run `lune run scripts/publish staging --save-only` from your machine with `ROBLOX_PUBLISH_API_KEY` set.
 
 ### Adding a place
 
 1. Copy `places/main` to `places/<name>`.
 2. Change `name` in its `default.project.json`.
 3. Delete anything in its `src/` that only `main` needs.
-4. Add it to `places.json` (including a `ci` test place) and `shared/Modules/Config/Places.luau`.
+4. Add it to `places.json` (all three environments) and `shared/Modules/Config/Places.luau`.
 5. Run `rojo serve places/<name>/default.project.json` while the matching Studio place is open.
 
 The VS Code sourcemap command in `.vscode/settings.json` points at `main`, so change it while working on another place. When checking another place, replace `main` in the commands above.
-
-## TODO
-
-- [ ] Automated publishing (see [Places and publishing](#places-and-publishing))

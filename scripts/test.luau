@@ -5,12 +5,10 @@
 -- Needs ROBLOX_API_KEY and the "ci" ids in places.json. See the README.
 
 local fs = require("@lune/fs")
-local net = require("@lune/net")
 local process = require("@lune/process")
 local serde = require("@lune/serde")
-local task = require("@lune/task")
+local opencloud = require("./lib/opencloud")
 
-local BASE = "https://apis.roblox.com"
 local TIMEOUT_SECONDS = 120
 
 local buildOnly = table.find(process.args, "--build-only") ~= nil
@@ -30,58 +28,22 @@ local function build(place: string): string
 	return output
 end
 
--- Sends a request and decodes the JSON reply. Retries when rate limited.
-local function api(method: "GET" | "POST", url: string, contentType: string?, body: string?): any
-	for attempt = 1, 5 do
-		local headers: { [string]: string } = { ["x-api-key"] = apiKey :: string }
-		if contentType then
-			headers["content-type"] = contentType
-		end
-		local response = net.request({ url = url, method = method, headers = headers, body = body })
-		if response.ok then
-			return serde.decode("json", response.body)
-		end
-		if response.statusCode ~= 429 or attempt == 5 then
-			error(`{method} {url} failed with {response.statusCode}: {response.body}`)
-		end
-		task.wait(15 * attempt)
-	end
-	return nil
-end
-
 local function runTests(file: string, universeId: number, placeId: number): boolean
-	local upload = api(
+	local placePath = `universes/{universeId}/places/{placeId}`
+	local upload = opencloud.request(
+		apiKey :: string,
 		"POST",
-		`{BASE}/universes/v1/{universeId}/places/{placeId}/versions?versionType=Saved`,
+		`/universes/v1/{universeId}/places/{placeId}/versions?versionType=Saved`,
 		"application/octet-stream",
 		fs.readFile(file)
 	)
 
-	local created = api(
-		"POST",
-		`{BASE}/cloud/v2/universes/{universeId}/places/{placeId}/versions/{upload.versionNumber}/luau-execution-session-tasks`,
-		"application/json",
-		serde.encode("json", {
-			script = "return require(game:GetService('ServerStorage').Tests.Runner)()",
-			timeout = `{TIMEOUT_SECONDS}s`,
-		})
+	local current = opencloud.runTask(
+		apiKey :: string,
+		`/cloud/v2/{placePath}/versions/{upload.versionNumber}/luau-execution-session-tasks`,
+		{ script = "return require(game:GetService('ServerStorage').Tests.Runner)()" },
+		TIMEOUT_SECONDS
 	)
-
-	local current = created
-	-- Allow extra time for the task to wait in the queue.
-	local deadline = os.clock() + TIMEOUT_SECONDS + 180
-	while current.state == "QUEUED" or current.state == "PROCESSING" do
-		assert(os.clock() < deadline, "timed out waiting for the test task")
-		task.wait(3)
-		current = api("GET", `{BASE}/cloud/v2/{created.path}`)
-	end
-
-	local logs = api("GET", `{BASE}/cloud/v2/{created.path}/logs`)
-	for _, chunk in logs.luauExecutionSessionTaskLogs or {} do
-		for _, message in chunk.messages or {} do
-			print(message)
-		end
-	end
 
 	if current.state ~= "COMPLETE" then
 		print(`task {current.state}: {current.error and current.error.message or "no details"}`)

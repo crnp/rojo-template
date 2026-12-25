@@ -1,9 +1,9 @@
 name: CI
 
 on:
-  push:
-    branches: [main]
   pull_request:
+  # Publish runs these checks first on every push to main.
+  workflow_call:
 
 permissions:
   contents: read
@@ -21,6 +21,9 @@ jobs:
 
       - name: Build every place with its tests
         run: lune run scripts/test --build-only
+
+      - name: Build the publish payloads
+        run: lune run scripts/publish staging --build-only
 
       - name: Download Roblox types
         run: curl -sSfL -o globalTypes.None.d.luau https://luau-lsp.pages.dev/type-definitions/globalTypes.None.d.luau
