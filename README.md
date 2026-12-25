@@ -31,16 +31,16 @@ Run `pesde install` again whenever `pesde.toml` changes, and `rokit install` whe
 
 Code used by every place is at the repo root. Each place in the experience is a folder under `places/` with its own `default.project.json` and `src/`.
 
-| Folder | In Studio | Contains |
-| --- | --- | --- |
-| `init/` | `ServerScriptService.Server`, `StarterPlayerScripts.Client` | The one server script and one client script |
-| `server/` | `ServerScriptService.SharedServer` | Server-only code for every place |
-| `client/` | `ReplicatedStorage.SharedClient` | Client-only code for every place |
-| `shared/` | `ReplicatedStorage.Shared` | Modules, assets and types for server and client, in every place |
-| `places/<place>/src/server/` | `ServerScriptService` | Server-only code for one place |
-| `places/<place>/src/client/` | `ReplicatedStorage.Client` | Client-only code for one place |
-| `places/<place>/src/shared/` | `ReplicatedStorage.PlaceShared` | Modules and assets for one place |
-| `places/<place>/src/workspace/` | `Workspace` | Objects added through code |
+| Folder                          | In Studio                                                   | Contains                                                        |
+| ------------------------------- | ----------------------------------------------------------- | --------------------------------------------------------------- |
+| `init/`                         | `ServerScriptService.Server`, `StarterPlayerScripts.Client` | The one server script and one client script                     |
+| `server/`                       | `ServerScriptService.SharedServer`                          | Server-only code for every place                                |
+| `client/`                       | `ReplicatedStorage.SharedClient`                            | Client-only code for every place                                |
+| `shared/`                       | `ReplicatedStorage.Shared`                                  | Modules, assets and types for server and client, in every place |
+| `places/<place>/src/server/`    | `ServerScriptService`                                       | Server-only code for one place                                  |
+| `places/<place>/src/client/`    | `ReplicatedStorage.Client`                                  | Client-only code for one place                                  |
+| `places/<place>/src/shared/`    | `ReplicatedStorage.PlaceShared`                             | Modules and assets for one place                                |
+| `places/<place>/src/workspace/` | `Workspace`                                                 | Objects added through code                                      |
 
 The `server/` and `client/` folders each have `Services/` and `Classes/`. In the root ones, `Services/` is split into `Core/` (reusable across games) and `Game/` (specific to this one).
 
@@ -101,7 +101,7 @@ Tests run on Roblox's servers through [Open Cloud Luau Execution](https://create
 3. In the [Creator Dashboard](https://create.roblox.com/dashboard/credentials), create an API key limited to that experience, with `universe-places` (write) and `universe.place.luau-execution-session` (write).
 4. In GitHub, add the key as an Actions secret named `ROBLOX_API_KEY`. Never commit it.
 
-To run the tests from your machine, set `ROBLOX_API_KEY` in your terminal and run `lune run scripts/test`. Pull requests from forks don't get the secret, so their tests are skipped.
+To run the tests from your machine, set `ROBLOX_API_KEY` in your terminal and run `lune run scripts/test`. Or create an .env file containing `ROBLOX_API_KEY` and run `scripts/run-tests` script. Pull requests from forks don't get the secret, so their tests are skipped.
 
 ## Places and publishing
 
