@@ -1,0 +1,44 @@
+{
+  "name": "my-game-main",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "$className": "ReplicatedStorage",
+      "Packages": {
+        "$path": "../../roblox_packages"
+      },
+      "Shared": { "$path": "../../shared" },
+      "PlaceShared": { "$path": "src/shared" },
+      "SharedClient": { "$path": "../../client" },
+      "Client": { "$path": "src/client" }
+    },
+    "ServerScriptService": {
+      "$className": "ServerScriptService",
+      "$path": "src/server",
+      "Packages": {
+        "$path": "../../roblox_server_packages"
+      },
+      "SharedServer": { "$path": "../../server" },
+      "Server": {
+        "$path": "../../init/server.server.luau"
+      }
+    },
+    "StarterPlayer": {
+      "$className": "StarterPlayer",
+      "StarterPlayerScripts": {
+        "$className": "StarterPlayerScripts",
+        "Client": {
+          "$path": "../../init/client.client.luau"
+        }
+      }
+    },
+    "Workspace": {
+      "$className": "Workspace",
+      "$properties": {
+        "SignalBehavior": "Deferred"
+      },
+      "$path": "src/workspace",
+      "$ignoreUnknownInstances": true
+    }
+  }
+}

@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: CompeyDev/setup-rokit@v0.2.2
+
+      - name: Install packages
+        run: pesde install --locked
+
+      - name: Build every place with its tests
+        run: lune run scripts/test --build-only
+
+      - name: Download Roblox types
+        run: curl -sSfL -o globalTypes.None.d.luau https://luau-lsp.pages.dev/type-definitions/globalTypes.None.d.luau
+
+      - name: Type check
+        run: |
+          for dir in places/*/; do
+            echo "== $dir"
+            rojo sourcemap "${dir}test.project.json" -o sourcemap.json --absolute
+            luau-lsp analyze --platform=roblox --sourcemap=sourcemap.json \
+              --definitions:@roblox=globalTypes.None.d.luau \
+              --ignore="**/roblox_packages/**" --ignore="**/roblox_server_packages/**" \
+              "${dir}src" server client shared init tests
+          done
+
+      - name: Lint
+        run: selene places server client shared init tests scripts
+
+      - name: Format
+        run: stylua --check places server client shared init tests scripts
+
+      - name: Test in Roblox
+        env:
+          ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
+        run: lune run scripts/test
